@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { skyVert, skyFrag, lakeVert, lakeFrag, moteVert, moteFrag, GrainShader } from './shaders.js';
@@ -135,47 +136,21 @@ export class Scene3D {
     this.scene.add(pines);
   }
 
-  /* ---------------- pavilion ---------------- */
+  /* ---------------- house (modelled in Blender: assets-src/build_house.py -> public/assets/house.glb) ---------------- */
   buildPavilion() {
     const g = (this.pavilion = new THREE.Group());
-    const plaster = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.92, metalness: 0 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1b1f22, roughness: 0.7, metalness: 0.2 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a2d2f, roughness: 0.55, metalness: 0.05 });
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-
-    // slabs with bevelled edges
-    add(new RoundedBoxGeometry(12.4, 0.35, 7.2, 3, 0.05), plaster, 0, 0.93, 0.5);
-    add(new RoundedBoxGeometry(13.6, 0.42, 8.4, 3, 0.06), plaster, 0, 4.52, 1.05); // cantilevered roof
-    add(new THREE.BoxGeometry(12.0, 0.04, 6.8), floorMat, 0, 1.12, 0.5);
-    // stilts in the water
-    for (const [x, z] of [[-5.6, -2.6], [5.6, -2.6], [-5.6, 3.4], [5.6, 3.4], [0, -2.6]]) add(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 10), dark, x, -0.2, z);
-    // solid core: rear wall + left end wall (thick -> visible in orbit)
-    add(new RoundedBoxGeometry(12.4, 3.2, 0.6, 2, 0.03), plaster, 0, 2.7, -2.7);
-    add(new RoundedBoxGeometry(0.6, 3.2, 7.2, 2, 0.03), plaster, -6.0, 2.7, 0.5);
-    // glass (front + right), frameless
-    const glass = new THREE.MeshStandardMaterial({ color: 0x03070a, transparent: true, opacity: 0.28, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
-    const front = add(new THREE.PlaneGeometry(12, 3.2), glass, 0, 2.7, 4.05);
-    front.renderOrder = 3;
-    const right = add(new THREE.PlaneGeometry(6.8, 3.2), glass, 6.02, 2.7, 0.65);
-    right.rotation.y = Math.PI / 2;
-    right.renderOrder = 3;
-    // slim interior columns
-    for (const x of [-5.2, -3.4, 3.4, 5.2]) add(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 10), dark, x, 2.7, 3.2);
-    // ribbed acoustic ceiling (slats) + warm backing light
-    const slatGeo = new THREE.BoxGeometry(0.07, 0.13, 7.0);
-    const slatMat = new THREE.MeshStandardMaterial({ color: 0xb08a5c, roughness: 0.6, emissive: 0x3a2410, emissiveIntensity: 0.6 });
-    const count = 72;
-    const slats = new THREE.InstancedMesh(slatGeo, slatMat, count);
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) { m.makeTranslation(-5.9 + (i / (count - 1)) * 11.8, 4.2, 0.5); slats.setMatrixAt(i, m); }
-    g.add(slats);
-    this.ceilGlow = new THREE.Mesh(new THREE.PlaneGeometry(12, 7.2), new THREE.MeshBasicMaterial({ color: WARM.clone().multiplyScalar(1.5) }));
-    this.ceilGlow.rotation.x = Math.PI / 2;
-    this.ceilGlow.position.set(0, 4.3, 0.5);
-    g.add(this.ceilGlow);
-    // minimal bench for scale
-    add(new RoundedBoxGeometry(3.0, 0.4, 0.7, 2, 0.04), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.9 }), 1.0, 1.35, -1.6);
     this.scene.add(g);
+    new GLTFLoader().load('/assets/house.glb?v=8', (gltf) => {
+      gltf.scene.traverse((o) => {
+        if (o.isMesh) {
+          const m = o.material;
+          if (m.name === 'Glass') { m.transparent = true; m.opacity = 0.25; m.depthWrite = false; o.renderOrder = 3; }
+          if (m.emissiveIntensity !== undefined && m.emissive && m.emissive.r > 0.01) m.emissiveIntensity = Math.max(m.emissiveIntensity, 1);
+        }
+      });
+      g.add(gltf.scene);
+      if (this.reduced) this.renderOnce();
+    }, undefined, (e) => console.warn('house.glb failed', e));
   }
 
   /* ---------------- exploded wall system ---------------- */
@@ -240,16 +215,19 @@ export class Scene3D {
   }
 
   buildLights() {
-    this.hemi = new THREE.HemisphereLight(0x8aa4c0, 0x0a0d10, 0.5);
+    this.hemi = new THREE.HemisphereLight(0x9db6d2, 0x0a0d10, 0.9);
     this.scene.add(this.hemi);
-    this.moon = new THREE.DirectionalLight(0x7f9bb8, 0.8);
+    this.moon = new THREE.DirectionalLight(0x9db6d2, 1.3);
     this.moon.position.set(-10, 14, 24);
     this.scene.add(this.moon);
-    this.warm = new THREE.PointLight(0xffcf87, 70, 30, 2);
-    this.warm.position.set(0, 3.6, 1);
+    this.warm = new THREE.PointLight(0xffcf87, 40, 34, 2);
+    this.warm.position.set(0, 3.2, 1.5);
     this.scene.add(this.warm);
     this.warm2 = new THREE.PointLight(0xffcf87, 20, 14, 2);
     this.warm2.position.set(0, 2.2, 3.4);
+    this.warm3 = new THREE.PointLight(0xffcf87, 30, 16, 2);
+    this.warm3.position.set(0, 5.6, 0.5);
+    this.scene.add(this.warm3);
     this.scene.add(this.warm2);
   }
 
@@ -304,8 +282,7 @@ export class Scene3D {
     this.pineMat.color.copy(this.scene.fog.color).multiplyScalar(0.12);
     this.shoreMat.color.copy(this.pineMat.color);
 
-    this.warm.intensity = 70 * (1 - st.dawn * 0.35);
-    this.ceilGlow.material.color.copy(WARM).multiplyScalar(1.5 - st.dawn * 0.4);
+    this.warm.intensity = 40 * (1 - st.dawn * 0.35);
 
     // motes: Brownian speed proportional to noise (dB)
     this.motionT += dt * st.noise;

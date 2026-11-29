@@ -2,24 +2,24 @@
    Partial keys carry previous values forward. Pure data + math, shared by scene, HUD and scroll. */
 
 export const DEFAULTS = {
-  pos: [0, 1.6, 24], look: [0, 2.6, 0], db: 68, wave: 0.55, fog: 0.008, noise: 1, dawn: 0.35, wall: 0,
+  pos: [0, 2.6, 23], look: [0, 3.2, 0], db: 68, wave: 0.55, fog: 0.008, noise: 1, dawn: 0.35, wall: 0,
 };
 
 const RAW = [
   { f: 0.5 },
-  { f: 1.1, pos: [0, 1.8, 18], look: [0, 2.4, 0], db: 64, wave: 0.45 },
+  { f: 1.1, pos: [0, 2.0, 19], look: [0, 3.2, 0], db: 64, wave: 0.45 },
   { f: 1.5, db: 62 },
-  { f: 1.9, pos: [0, 2.0, 12.5], look: [0, 2.4, 0], wave: 0.38, fog: 0.009, noise: 0.85 },
-  { f: 2.1, pos: [0, 2.0, 12.5] },
-  { f: 2.6, pos: [6, 2.2, 12], look: [-0.5, 2.4, 0], db: 55, wave: 0.28, noise: 0.7 },
+  { f: 1.9, pos: [0, 2.0, 14.5], look: [0, 3.2, 0], wave: 0.38, fog: 0.009, noise: 0.85 },
+  { f: 2.1, pos: [0, 2.0, 14.5] },
+  { f: 2.6, pos: [8, 2.4, 15], look: [-0.5, 3.2, 0], db: 55, wave: 0.28, noise: 0.7 },
   { f: 2.85, wall: 0 },
   { f: 3.1, pos: [3.2, 2.2, 16.5], look: [2.0, 2.0, 7.5], db: 49, wall: 1, wave: 0.25, noise: 0.6 },
   { f: 3.9, pos: [3.2, 2.2, 16.5], look: [2.0, 2.0, 7.5], wall: 1 },
   { f: 4.25, wall: 0 },
-  { f: 4.5, pos: [-5, 1.4, 13], look: [0.5, 2.3, 0], db: 44, wave: 0.18, noise: 0.5, fog: 0.010 },
-  { f: 5.5, pos: [-9, 2.6, 12], look: [0, 2.2, 0], db: 40, wave: 0.12, noise: 0.4 },
-  { f: 6.1, pos: [7, 1.9, 15], look: [0, 2.2, 0], db: 31, dawn: 1, wave: 0.08, noise: 0.3, fog: 0.009 },
-  { f: 6.9, pos: [0, 1.8, 12.5], look: [0, 2.4, 0], db: 21, dawn: 0.0, wave: 0.02, noise: 0.15, fog: 0.011 },
+  { f: 4.5, pos: [-6, 1.4, 16], look: [0.5, 3.1, 0], db: 44, wave: 0.18, noise: 0.5, fog: 0.010 },
+  { f: 5.5, pos: [-10, 2.8, 15], look: [0, 3.0, 0], db: 40, wave: 0.12, noise: 0.4 },
+  { f: 6.1, pos: [8, 2.0, 18], look: [0, 3.0, 0], db: 31, dawn: 1, wave: 0.08, noise: 0.3, fog: 0.009 },
+  { f: 6.9, pos: [0, 1.8, 16], look: [0, 3.2, 0], db: 21, dawn: 0.0, wave: 0.02, noise: 0.15, fog: 0.011 },
   { f: 7.5, pos: [0, 2.0, 1.6], look: [0, 1.9, 20], db: 25, dawn: 0.05, wave: 0, noise: 0.1, fog: 0.012 },
   { f: 8.5, pos: [-1.5, 2.0, 1.4], look: [1, 1.8, 20], noise: 0.08 },
   { f: 9.5, pos: [1.5, 2.0, 1.2], look: [-1, 1.8, 20], noise: 0.06 },
