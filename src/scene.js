@@ -53,6 +53,7 @@ export class Scene3D {
     this.buildLake();
     this.buildShore();
     this.buildPavilion();
+    this.buildCity();
     this.buildWall();
     this.buildMotes();
     this.buildLights();
@@ -92,6 +93,7 @@ export class Scene3D {
     const seg = this.mobile ? 160 : 256;
     const lake = new THREE.Mesh(new THREE.PlaneGeometry(320, 320, seg, seg).rotateX(-Math.PI / 2), this.lakeMat);
     lake.frustumCulled = false;
+    lake.visible = false; // replaced by the city
     this.scene.add(lake);
   }
 
@@ -101,6 +103,7 @@ export class Scene3D {
     const mk = (w, d, x, z) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), this.shoreMat);
       m.position.set(x, 0.25, z);
+      m.visible = false;
       this.scene.add(m);
     };
     mk(400, 120, 0, -125); // far shore
@@ -133,6 +136,7 @@ export class Scene3D {
       pines.setMatrixAt(i, m4);
     }
     pines.frustumCulled = false;
+    pines.visible = false;
     this.scene.add(pines);
   }
 
@@ -140,7 +144,7 @@ export class Scene3D {
   buildPavilion() {
     const g = (this.pavilion = new THREE.Group());
     this.scene.add(g);
-    new GLTFLoader().load('/assets/house.glb?v=8', (gltf) => {
+    new GLTFLoader().load('/assets/house.glb?v=10', (gltf) => {
       gltf.scene.traverse((o) => {
         if (o.isMesh) {
           const m = o.material;
@@ -149,8 +153,62 @@ export class Scene3D {
         }
       });
       g.add(gltf.scene);
+      this.addRoofLogo(g);
       if (this.reduced) this.renderOnce();
     }, undefined, (e) => console.warn('house.glb failed', e));
+  }
+
+  /* ---------------- city + branded vans (Blender: build_city.py / build_van.py) ---------------- */
+  buildCity() {
+    const loader = new GLTFLoader();
+    loader.load('/assets/city.glb?v=2', (g) => { this.scene.add(g.scene); if (this.reduced) this.renderOnce(); }, undefined, (e) => console.warn('city.glb failed', e));
+    // van routes: down each side road, turn into the cross street behind the house and vanish behind it
+    const route = (s) => {
+      const lane = s < 0 ? -12.25 : 15.75;      // right-hand traffic, heading -z
+      const cz = s < 0 ? -10.4 : -13.6;          // lane on the cross street
+      const pts = [];
+      for (let z = 4; z > -7.4; z -= 0.5) pts.push([lane, z]);
+      const A = [lane, -7.4], C = [lane + (s < 0 ? 3 : -3), cz], B = [lane, cz];
+      for (let i = 0; i <= 12; i++) { const u = i / 12, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; pts.push([a * A[0] + b * B[0] + c * C[0], a * A[1] + b * B[1] + c * C[1]]); }
+      for (let x = C[0]; s < 0 ? x < -0.8 : x > 0.8; x += s < 0 ? 0.5 : -0.5) pts.push([x, cz]);
+      const len = [0];
+      for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      return { pts, len, total: len[len.length - 1] };
+    };
+    this.routes = { '-1': route(-1), '1': route(1) };
+    loader.load('/assets/van.glb?v=4', (g) => {
+      this.vans = [-1, 1].map((s) => { const v = g.scene.clone(true); v.userData.s = s; v.visible = false; this.scene.add(v); return v; });
+    }, undefined, (e) => console.warn('van.glb failed', e));
+  }
+
+  updateVans() {
+    if (!this.vans) return;
+    const t = Math.min(1, Math.max(0, (this.f - 0.3) / 1.65));
+    for (const v of this.vans) {
+      const r = this.routes[v.userData.s];
+      v.visible = this.f < 2.3 && t < 0.999;
+      if (!v.visible) continue;
+      const d = t * r.total;
+      let i = 1; while (i < r.len.length - 1 && r.len[i] < d) i++;
+      const u = (d - r.len[i - 1]) / Math.max(1e-6, r.len[i] - r.len[i - 1]);
+      const p0 = r.pts[i - 1], p1 = r.pts[i];
+      v.position.set(p0[0] + (p1[0] - p0[0]) * u, 0.03, p0[1] + (p1[1] - p0[1]) * u);
+      const target = Math.atan2(-(p1[0] - p0[0]), -(p1[1] - p0[1]));
+      if (v.userData.ry === undefined) v.userData.ry = target;
+      let dlt = target - v.userData.ry; dlt = Math.atan2(Math.sin(dlt), Math.cos(dlt));
+      v.userData.ry += dlt * 0.25;
+      v.rotation.y = v.userData.ry;
+    }
+  }
+
+  /** Company logo billboard standing on the ridge. */
+  addRoofLogo(group) {
+    new GLTFLoader().load('/assets/logo3d.glb?v=4', (gltf) => {
+      const logo = gltf.scene;
+      logo.position.set(0, 6.92, 0.5); // stands on the ridge cap
+      group.add(logo);
+      if (this.reduced) this.renderOnce();
+    }, undefined, (e) => console.warn('logo3d.glb failed', e));
   }
 
   /* ---------------- exploded wall system ---------------- */
@@ -196,7 +254,7 @@ export class Scene3D {
 
   /* ---------------- motes ---------------- */
   buildMotes() {
-    const n = this.mobile ? 500 : 1200;
+    const n = this.mobile ? 200 : 450;
     const pos = new Float32Array(n * 3), seed = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       pos.set([(Math.random() - 0.5) * 60, 0.5 + Math.random() * 9, -25 + Math.random() * 55], i * 3);
@@ -207,7 +265,7 @@ export class Scene3D {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
     this.moteMat = new THREE.ShaderMaterial({
       vertexShader: moteVert, fragmentShader: moteFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uNoise: { value: 1 }, uSize: { value: 5 }, uPx: { value: this.dpr }, uColor: { value: C('#d9cfc0') }, uAlpha: { value: 0.35 } },
+      uniforms: { uT: { value: 0 }, uNoise: { value: 1 }, uSize: { value: this.mobile ? 3 : 5 }, uPx: { value: this.dpr }, uColor: { value: C('#d9cfc0') }, uAlpha: { value: 0.35 } },
     });
     const pts = new THREE.Points(geo, this.moteMat);
     pts.frustumCulled = false;
@@ -223,12 +281,6 @@ export class Scene3D {
     this.warm = new THREE.PointLight(0xffcf87, 40, 34, 2);
     this.warm.position.set(0, 3.2, 1.5);
     this.scene.add(this.warm);
-    this.warm2 = new THREE.PointLight(0xffcf87, 20, 14, 2);
-    this.warm2.position.set(0, 2.2, 3.4);
-    this.warm3 = new THREE.PointLight(0xffcf87, 30, 16, 2);
-    this.warm3.position.set(0, 5.6, 0.5);
-    this.scene.add(this.warm3);
-    this.scene.add(this.warm2);
   }
 
   /* ---------------- post ---------------- */
@@ -254,7 +306,10 @@ export class Scene3D {
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     // narrower screens: widen fov a bit so the pavilion stays in frame
-    this.camera.fov = w / h < 0.8 ? 58 : w / h < 1.2 ? 48 : 40;
+    this.portrait = w / h < 0.8;
+    this.camera.fov = this.portrait ? 66 : w / h < 1.2 ? 48 : 40;
+    // phones: push the scene up a little so the house sits above the hero text
+    if (this.portrait) this.camera.setViewOffset(w, h, 0, Math.round(h * 0.09), w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     if (this.moteMat) this.moteMat.uniforms.uPx.value = this.dpr;
     this.planes?.resize(w, h);
@@ -266,6 +321,7 @@ export class Scene3D {
   update(dt, time) {
     const s = sample(this.f, this.state);
     const st = s;
+    this.updateVans();
     // sky + fog colours from time of day (0 = deep stillness, 1 = cool dawn)
     const deepTop = C('#070b10'), dawnTop = C('#2b3b4e');
     const deepHor = C('#16222d'), dawnHor = C('#6e8ca8');
@@ -305,7 +361,22 @@ export class Scene3D {
     // camera with subtle mouse parallax
     this.mouseS.lerp(this.mouse, Math.min(1, dt * 2));
     const px = this.mouseS.x * 0.35, py = -this.mouseS.y * 0.18;
-    this.camera.position.set(st.pos[0] + px, st.pos[1] + py, st.pos[2]);
+    // portrait screens are narrow: pull exterior shots back (and a little up) so house, roads and vans fit; interior shots stay put
+    if (this.portrait) { // wall chapter: the text list fills the top, so slide the scene down to put the wall below it
+      const b = Math.min(1, Math.max(0, 1 - Math.abs(this.f - 3.5) / 0.6)), sm = b * b * (3 - 2 * b);
+      const off = Math.round(innerHeight * (0.09 - 0.34 * sm));
+      if (off !== this._vo) { this._vo = off; this.camera.setViewOffset(innerWidth, innerHeight, 0, off, innerWidth, innerHeight); }
+    }
+    let cp = st.pos;
+    if (this.portrait) {
+      const t = Math.min(1, Math.max(0, (this.f - 6.6) / 0.9)), m = 1 - t * t * (3 - 2 * t), k = 1 + 0.55 * m;
+      cp = [
+        st.look[0] + (st.pos[0] - st.look[0]) * k,
+        st.pos[1] + 2.0 * m + (st.pos[1] - st.look[1]) * (k - 1),
+        st.look[2] + (st.pos[2] - st.look[2]) * k,
+      ];
+    }
+    this.camera.position.set(cp[0] + px, cp[1] + py, cp[2]);
     this.camera.lookAt(st.look[0], st.look[1], st.look[2]);
     this.grain.uniforms.uTime.value = this.reduced ? 0 : time;
     this.grain.uniforms.uGrainAmount.value = this.reduced ? 0.02 : 0.035;

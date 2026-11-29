@@ -35,7 +35,7 @@ ROOF = mat("RoofMetal", (0.02, 0.022, 0.025), 0.6, 0.2)
 WOOD = mat("OakFloor", (0.05, 0.035, 0.022), 0.95)
 SLAT = mat('AcousticSlat', (0.55, 0.36, 0.18), 0.6)
 GLOW_CEIL = mat('CeilingGlow', (1, 0.8, 0.5), 1.0, emit=(1.0, 0.72, 0.38), emit_strength=1.6)
-GLOW_WIN = mat('WindowGlow', (1, 0.8, 0.5), 1.0, emit=(1.0, 0.72, 0.38), emit_strength=4.5)
+GLOW_WIN = mat('WindowGlow', (1, 0.8, 0.5), 1.0, emit=(1.0, 0.72, 0.38), emit_strength=2.2)
 GLASS = mat('Glass', (0.01, 0.02, 0.03), 0.05, alpha=0.25)
 STEEL = mat('SteelStud', (0.62, 0.65, 0.68), 0.35, 0.9)
 BOARD = mat('Plasterboard', (0.80, 0.79, 0.75), 0.95)
@@ -113,7 +113,6 @@ for i in range(n):
 box('Sideboard', 1.5, 1.45, -2.5, 3.2, 0.6, 0.5, PLASTER_IN, 0.02)
 box('Bench', 3.5, 1.35, 1.5, 2.2, 0.4, 0.7, PLASTER_IN, 0.04)
 box('Rug', 3.5, 1.13, 1.5, 3.2, 0.02, 2.4, mat('Rug', (0.10, 0.11, 0.12), 1.0))
-box('PendantLamp', 0.2, 3.1, 1.0, 0.5, 0.5, 0.5, GLOW_WIN, 0.2)
 
 # ---------- upper storey + gable roof ----------
 UH = 0.8                                  # knee wall height
@@ -144,13 +143,6 @@ box('Chimney', -3.0, ridge_y + 0.1, Z0 + 1.0, 0.7, 2.2, 0.7, DARK)
 for sx in (-1, 1):
     box(f'GableWindow{sx}', sx * (W + 0.07), TOP + 1.7, zc, 0.06, 1.3, 1.7, GLOW_WIN)
     box(f'GableWindowFrame{sx}', sx * (W + 0.06), TOP + 1.7, zc, 0.04, 1.5, 1.9, DARK)
-sky_y = ridge_y - (half * 0.45) * math.tan(pitch) + 0.26
-sky_z = zc + half * 0.45
-for k, sx in enumerate((-3.0, 1.5, 4.2)):
-    s = box(f'Skylight{k}', sx, sky_y, sky_z + 0.05, 1.5, 0.05, 1.7, GLOW_WIN)
-    s.rotation_euler[0] = pitch
-    fr = box(f'SkylightFrame{k}', sx, sky_y - 0.01, sky_z + 0.05, 1.7, 0.05, 1.9, DARK)
-    fr.rotation_euler[0] = pitch
 
 # ---------- export ----------
 bpy.ops.object.select_all(action='DESELECT')

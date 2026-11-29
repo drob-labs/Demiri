@@ -54,3 +54,8 @@ The hero house (gable roof, acoustic-slat ceiling, one bay shown mid-constructio
 "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --python assets-src/build_house.py
 ```
 After re-exporting, bump the `?v=` number in `src/scene.js` (`house.glb?v=8`) to bust browser caches.
+
+The rooftop billboard is traced from `assets-src/logo-hi.png` and built by `assets-src/build_logo.py` -> `public/assets/logo3d.glb` (letters with transparent background on a steel frame with legs, braces). Same Blender command; bump `logo3d.glb?v=` in `src/scene.js` after re-export.
+
+## City and vans
+`assets-src/build_city.py` -> `public/assets/city.glb` (lawn, two side roads at x=±14, a cross street behind the house, sidewalks, trees, lamps, window-textured blocks) and `assets-src/build_van.py` -> `public/assets/van.glb` (VW T6 with the logo on the rear side panels and the upper rear panel). The two vans are animated in `src/scene.js` (`buildCity` / `updateVans`): they drive down the side roads as you scroll, turn into the cross street and disappear behind the house. Re-export with the same Blender command and bump the `?v=` numbers.

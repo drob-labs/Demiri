@@ -259,6 +259,7 @@ body.legal { background: var(--night); }
   .method-sticky { align-items: flex-start; padding-top: 80px; }
   .method::before { background: linear-gradient(180deg, rgba(11,14,17,.85), rgba(11,14,17,.25) 70%, transparent); }
   .layers li { padding: 8px 0; }
+  .layers li:not(.on) p { display: none; }
   .sticky-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: rgba(11,14,17,.92); border-top: var(--hair); backdrop-filter: blur(8px); }
   .sticky-bar .btn { min-height: 46px; }
   .consent { bottom: 76px; }
