@@ -2,14 +2,14 @@
    Partial keys carry previous values forward. Pure data + math, shared by scene, HUD and scroll. */
 
 export const DEFAULTS = {
-  pos: [0, 3.4, 26.5], look: [0, 5.0, 0], db: 68, wave: 0.55, fog: 0.0055, noise: 1, dawn: 0.35, wall: 0,
+  pos: [0, 3.6, 31], look: [0, 5.0, 0], db: 68, wave: 0.55, fog: 0.0055, noise: 1, dawn: 0.35, wall: 0,
 };
 
 const RAW = [
   { f: 0.5 },
-  { f: 1.1, pos: [0, 2.6, 22], look: [0, 4.6, 0], db: 64, wave: 0.45 },
+  { f: 1.1, pos: [0, 2.8, 25.5], look: [0, 4.6, 0], db: 64, wave: 0.45 },
   { f: 1.5, db: 62 },
-  { f: 1.9, pos: [0, 2.4, 17], look: [0, 4.3, 0], wave: 0.38, fog: 0.006, noise: 0.85 },
+  { f: 1.9, pos: [0, 2.5, 19], look: [0, 4.3, 0], wave: 0.38, fog: 0.006, noise: 0.85 },
   { f: 2.1, pos: [0, 2.0, 14.5] },
   { f: 2.6, pos: [8, 2.4, 15], look: [-0.5, 3.2, 0], db: 55, wave: 0.28, noise: 0.7 },
   { f: 2.85, wall: 0 },

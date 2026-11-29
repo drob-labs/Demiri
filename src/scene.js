@@ -177,7 +177,7 @@ export class Scene3D {
     };
     this.routes = { '-1': route(-1), '1': route(1) };
     loader.load('/assets/van.glb?v=4', (g) => {
-      this.vans = [-1, 1].map((s) => { const v = g.scene.clone(true); v.userData.s = s; v.visible = false; this.scene.add(v); return v; });
+      this.vans = [-1, 1].map((s) => { const v = g.scene.clone(true); v.scale.setScalar(1.4); v.userData.s = s; v.visible = false; this.scene.add(v); return v; });
     }, undefined, (e) => console.warn('van.glb failed', e));
   }
 
